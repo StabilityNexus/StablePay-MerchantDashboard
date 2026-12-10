@@ -103,6 +103,7 @@ export default function TransactionsPage() {
     paginatedTransactions,
     loading,
     error,
+    networkError,
     hasFetched,
     fetchTransactions,
     clearCache,
@@ -384,6 +385,10 @@ export default function TransactionsPage() {
               </div>
             )}
           </div>
+
+          {networkError && !error && (
+            <div role="alert" className="px-6 py-3 text-sm text-red-500 border-b border-border/40">{networkError}</div>
+          )}
 
           <div className="overflow-x-auto flex-1">
             <table className="w-full min-w-full h-full">

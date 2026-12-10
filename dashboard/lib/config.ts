@@ -43,7 +43,7 @@ export const NETWORKS: Record<string, NetworkConfig> = {
     },
     "ethereum-classic": {
         name: "Ethereum Classic",
-        rpcUrl: "https://etc.rivet.link",
+        rpcUrl: "https://etc.etcdesktop.com",
         chainId: 61,
         explorerUrl: "https://blockscout.com/etc/mainnet"
     },

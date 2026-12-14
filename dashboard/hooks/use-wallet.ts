@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAccount, useConnect, useDisconnect } from 'wagmi';
-import { injected } from 'wagmi/connectors';
+import { useAccount, useDisconnect } from 'wagmi';
 import { create } from 'zustand';
 
 const ADDITIONAL_ADDRESSES_KEY = 'stablepay_additional_addresses';
@@ -40,7 +39,6 @@ const useAdditionalAddressesStore = create<AdditionalAddressesState>((set) => ({
 
 export function useWallet() {
     const { address, isConnected } = useAccount();
-    const { connect } = useConnect();
     const { disconnect } = useDisconnect();
 
     const [walletAddress, setWalletAddress] = useState<string | null>(null);
@@ -74,10 +72,6 @@ export function useWallet() {
         }
     }, [setAddresses]);
 
-    const connectWallet = () => {
-        connect({ connector: injected() });
-    };
-
     const disconnectWallet = () => {
         disconnect();
     };
@@ -92,7 +86,6 @@ export function useWallet() {
     return {
         walletAddress,
         isConnected,
-        connectWallet,
         disconnectWallet,
         additionalAddresses,
         addAddress,

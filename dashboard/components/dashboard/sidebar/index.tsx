@@ -29,10 +29,11 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { useWallet } from "@/hooks/use-wallet"
-import { PlusIcon, MinusIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, PlusIcon, MinusIcon } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
+import { WalletLinkModal } from "@stability-nexus/walletlink"
 
 // This is sample data for the sidebar
 const data = {
@@ -130,7 +131,20 @@ function AddAddressDialog() {
 
 export function DashboardSidebar({ className, ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
-  const { walletAddress, isConnected, connectWallet, disconnectWallet, additionalAddresses, removeAddress } = useWallet()
+  const { walletAddress, isConnected, disconnectWallet, additionalAddresses, removeAddress } = useWallet()
+  const [walletModalOpen, setWalletModalOpen] = React.useState(false)
+  const [copied, setCopied] = React.useState(false)
+
+  const copyAddress = async () => {
+    if (!walletAddress) return
+    try {
+      await navigator.clipboard.writeText(walletAddress)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch (error) {
+      console.error("Failed to copy wallet address:", error)
+    }
+  }
 
   return (
     <Sidebar {...props} className={cn("py-sides", className)}>
@@ -234,6 +248,19 @@ export function DashboardSidebar({ className, ...props }: React.ComponentProps<t
                     <PopoverContent className="w-56 p-0" side="bottom" align="end" sideOffset={4}>
                       <div className="flex flex-col">
                         <button
+                          type="button"
+                          onClick={copyAddress}
+                          className="flex items-center px-4 py-2 text-sm hover:bg-accent"
+                        >
+                          {copied ? (
+                            <CheckIcon className="mr-2 h-4 w-4 text-green-600 dark:text-green-400" />
+                          ) : (
+                            <CopyIcon className="mr-2 h-4 w-4" />
+                          )}
+                          <span aria-live="polite">{copied ? "Copied!" : "Copy address"}</span>
+                        </button>
+                        <div className="h-px bg-border" />
+                        <button
                           onClick={() => disconnectWallet()}
                           className="flex items-center px-4 py-2 text-sm hover:bg-accent"
                         >
@@ -245,7 +272,7 @@ export function DashboardSidebar({ className, ...props }: React.ComponentProps<t
                   </Popover>
                 ) : (
                   <button
-                    onClick={() => connectWallet()}
+                    onClick={() => setWalletModalOpen(true)}
                     className="flex gap-0.5 w-full group cursor-pointer"
                   >
                     <div className="shrink-0 flex size-14 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
@@ -294,6 +321,8 @@ export function DashboardSidebar({ className, ...props }: React.ComponentProps<t
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarFooter>
+
+      <WalletLinkModal open={walletModalOpen} onOpenChange={setWalletModalOpen} />
 
       <SidebarRail />
     </Sidebar>

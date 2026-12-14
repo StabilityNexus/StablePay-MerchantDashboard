@@ -1,13 +1,12 @@
-import { http, createConfig } from "wagmi"
+import { http } from "wagmi"
 import { mainnet, sepolia } from "wagmi/chains"
+import { createWalletLinkConfig } from "@stability-nexus/walletlink"
 
-export const config = createConfig({
+export const config = createWalletLinkConfig({
   chains: [mainnet, sepolia],
   transports: {
     [mainnet.id]: http(),
     [sepolia.id]: http(),
   },
-  batch: {
-    multicall: true,
-  },
+  ssr: true,
 })

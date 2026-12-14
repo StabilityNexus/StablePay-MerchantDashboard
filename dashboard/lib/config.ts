@@ -11,7 +11,7 @@ export interface ContractConfig {
     address: string;
     name: string;
     network: string;
-    abi?: any[];
+    abi?: unknown[];
 }
 
 // Network configurations

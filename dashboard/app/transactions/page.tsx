@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { Bell, RefreshCw, Filter, Search, Shield, MapPin, Clock, MoreVertical, ExternalLink, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowUpDown, ArrowUp, ArrowDown, Loader2, Copy, Check, Download } from "lucide-react"
+import { Bell, RefreshCw, Filter, Search, Shield, MapPin, Clock, ExternalLink, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ArrowUpDown, ArrowUp, ArrowDown, Loader2, Copy, Check, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import DashboardPageLayout from "@/components/dashboard/layout"
 import CreditCardIcon from "@/components/icons/credit-card"
 import { useTransactions, getRiskLevel } from "@/hooks/use-transactions"
-import type { PageSize, SortBy, SortDirection } from "@/hooks/use-transactions"
+import type { PageSize, SortBy } from "@/hooks/use-transactions"
 import { NETWORKS, PROTOCOLS, getProtocolNetworkNames } from "@/lib/config"
 import { FilterPanel } from "@/components/transactions/filter-panel"
 import { ExportDialog } from "@/components/transactions/export-dialog"
@@ -122,7 +122,6 @@ export default function TransactionsPage() {
     fetchingTimestamps,
     sortByOptions,
     sortByLabels,
-    sortDirectionOptions,
     isAllTransactionsFetched,
     loadingMore,
     fetchMore,
@@ -420,7 +419,7 @@ export default function TransactionsPage() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedTransactions.map((transaction, index) => {
+                  paginatedTransactions.map((transaction) => {
                     const riskLevel = getRiskLevel(transaction.amountSC)
                     return (
                     <tr

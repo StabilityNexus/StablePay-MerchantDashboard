@@ -11,10 +11,6 @@ import BoomIcon from "@/components/icons/boom"
 import { useTransactions } from "@/hooks/use-transactions"
 import ProtocolSwitch from "@/components/dashboard/protocol-switch"
 import { DEFAULT_PROTOCOL, PROTOCOLS } from "@/lib/config"
-import mockDataJson from "@/mock.json"
-import type { MockData } from "@/types/dashboard"
-
-const mockData = mockDataJson as MockData
 
 // Icon mapping
 const iconMap = {

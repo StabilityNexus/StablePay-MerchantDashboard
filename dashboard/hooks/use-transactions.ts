@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { parseUnits } from 'viem';
 import { transactionService } from '@/lib/transaction-service';
-import type { TransactionEvent, NetworkCursorResult } from '@/lib/transaction-service';
+import type { TransactionEvent } from '@/lib/transaction-service';
 import { useWallet } from './use-wallet';
 import { useProtocol } from './use-protocol';
 import { DEFAULT_PROTOCOL } from '@/lib/config';
@@ -208,7 +208,7 @@ export function useTransactions() {
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
             try {
-                const { transactions: cachedTransactions, timestamp, isAllTransactionsFetched: cachedFullyLoaded, networkCursors: cachedCursors }: CachedData = JSON.parse(cached);
+                const { transactions: cachedTransactions, isAllTransactionsFetched: cachedFullyLoaded, networkCursors: cachedCursors }: CachedData = JSON.parse(cached);
 
                 if (Array.isArray(cachedTransactions)) {
                     const restoredTransactions = cachedTransactions.map(event => ({
@@ -403,7 +403,6 @@ export function useTransactions() {
             abortControllerRef.current = abortController;
 
             let currentEvents: TransactionEvent[] = [];
-            let hitLimit = false;
 
             const cursors = await transactionService.fetchStableCoinPurchasesProgressive(
                 requestProtocol,
@@ -413,7 +412,6 @@ export function useTransactions() {
                     currentEvents = [...currentEvents, ...chunk];
                     if (currentEvents.length >= MAX_EVENTS) {
                         currentEvents = currentEvents.slice(0, MAX_EVENTS);
-                        hitLimit = true;
                         abortController.abort();
                     }
                     setTransactions(currentEvents);
@@ -459,7 +457,6 @@ export function useTransactions() {
             abortControllerRef.current = abortController;
 
             let newEvents: TransactionEvent[] = [];
-            let hitLimit = false;
             const currentTotal = transactions.length;
 
             const cursors = await transactionService.fetchStableCoinPurchasesProgressive(
@@ -470,7 +467,6 @@ export function useTransactions() {
                     newEvents = [...newEvents, ...chunk];
                     if (newEvents.length >= MAX_EVENTS) {
                         newEvents = newEvents.slice(0, MAX_EVENTS);
-                        hitLimit = true;
                         abortController.abort();
                     }
                     setTransactions(prev => [...prev.slice(0, currentTotal), ...newEvents]);

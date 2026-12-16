@@ -18,8 +18,9 @@ export interface TransactionEvent {
 }
 
 export interface NetworkCursorResult {
-    cursor: string;   // block number as string; '0' means fully scanned
+    cursor: string;   // block number as string; '0' means fully scanned, '' means start from the latest block
     hasMore: boolean;
+    error?: string;   // set when the network could not be scanned
 }
 
 const etcMainnet = defineChain({
@@ -33,7 +34,7 @@ const etcMainnet = defineChain({
     },
     rpcUrls: {
         default: {
-            http: ['https://etc.rivet.link'],
+            http: [NETWORKS['ethereum-classic'].rpcUrl],
         },
     },
     blockExplorers: {
@@ -171,7 +172,7 @@ export class TransactionService {
             const { client, contractAddress, network, deploymentBlock } = this.resolveDeployment(deployment);
             if (!client) return [];
             const currentBlock = await client.getBlockNumber();
-            const maxBlockRange = BigInt(49999);
+            const maxBlockRange = BigInt(network.maxBlockRange ?? 49999);
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             let allEvents: any[] = [];
 
@@ -219,8 +220,9 @@ export class TransactionService {
     ): Promise<NetworkCursorResult> {
         const { client, contractAddress, network, deploymentBlock } = this.resolveDeployment(deployment);
         const protocolConfig = PROTOCOLS[protocol];
-        const maxBlockRange = BigInt(49999);
+        const maxBlockRange = BigInt(network.maxBlockRange ?? 49999);
         let toBlock = BigInt(0);
+        let hasStartBlock = false;
 
         if (!client) {
             console.error(`No RPC client configured for ${deployment.networkKey}`);
@@ -229,6 +231,7 @@ export class TransactionService {
 
         try {
             toBlock = options?.resumeFromBlock ?? await client.getBlockNumber();
+            hasStartBlock = true;
 
             while (toBlock >= deploymentBlock) {
                 if (options?.signal?.aborted) {
@@ -266,12 +269,11 @@ export class TransactionService {
 
             return { cursor: '0', hasMore: false };
         } catch (err) {
-            // If aborted mid-RPC-call, return cursor so "Fetch More" can resume
-            if (options?.signal?.aborted) {
-                return { cursor: toBlock.toString(), hasMore: true };
-            }
+            // If the block number was never read, resume from the latest block instead of marking it scanned
+            const cursor = hasStartBlock ? toBlock.toString() : '';
+            // The RPC calls do not take the signal, so this is a real failure even if the scan was aborted meanwhile
             console.error(`Error fetching ${protocol} events from ${deployment.key}:`, err);
-            return { cursor: toBlock.toString(), hasMore: true };
+            return { cursor, hasMore: true, error: err instanceof Error ? err.message : String(err) };
         }
     }
 
@@ -400,7 +402,7 @@ export class TransactionService {
 
         const resultMap: Record<string, NetworkCursorResult> = {};
         for (const r of results) {
-            resultMap[r.key] = { cursor: r.cursor, hasMore: r.hasMore };
+            resultMap[r.key] = { cursor: r.cursor, hasMore: r.hasMore, error: r.error };
         }
         return resultMap;
     }

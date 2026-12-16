@@ -3,6 +3,7 @@ export interface NetworkConfig {
     name: string;
     rpcUrl: string;
     fallbackRpcUrls?: string[];
+    maxBlockRange?: number; // largest toBlock - fromBlock per getLogs call; defaults to 49999
     chainId: number;
     explorerUrl?: string;
 }
@@ -43,7 +44,9 @@ export const NETWORKS: Record<string, NetworkConfig> = {
     },
     "ethereum-classic": {
         name: "Ethereum Classic",
-        rpcUrl: "https://etc.rivet.link",
+        rpcUrl: "https://rpc.etcmc.xyz",
+        fallbackRpcUrls: ["https://rpc.classix.dev"],
+        maxBlockRange: 4999,
         chainId: 61,
         explorerUrl: "https://blockscout.com/etc/mainnet"
     },

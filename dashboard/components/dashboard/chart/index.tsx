@@ -103,14 +103,17 @@ export default function DashboardChart() {
       }
     }
 
-    // Weekday and month labels repeat, so skip anything before the first bucket
+    // Weekday and month labels repeat, so skip anything outside the buckets
     const start = period === "year"
       ? new Date(now.getFullYear(), now.getMonth() - 11, 1)
       : new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysToInclude + 1);
+    const end = period === "year"
+      ? new Date(now.getFullYear(), now.getMonth() + 1, 1)
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 
     // Group transactions by date
     transactions.forEach(tx => {
-      if (!tx.timestamp || tx.timestamp < start) return;
+      if (!tx.timestamp || tx.timestamp < start || tx.timestamp >= end) return;
       const dateKey = dateFormat(tx.timestamp);
 
       const existing = dataPoints.get(dateKey);

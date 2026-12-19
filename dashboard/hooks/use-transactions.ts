@@ -441,6 +441,7 @@ export function useTransactions() {
             setIsAllTransactionsFetched(allScanned);
 
             setTimestampsFetched(false);
+            timestampAttemptsRef.current = 0;
             persistToCache(currentEvents, requestCacheKey, allScanned, newCursors);
         } catch (err) {
             console.error('Error fetching transactions:', err);
@@ -496,6 +497,7 @@ export function useTransactions() {
             setIsAllTransactionsFetched(allScanned);
 
             setTimestampsFetched(false);
+            timestampAttemptsRef.current = 0;
 
             setTransactions(prev => {
                 persistToCache(prev, requestCacheKey, allScanned, newCursors);
@@ -518,6 +520,7 @@ export function useTransactions() {
         setNetworkCursors({});
         setCurrentPage(1);
         setTimestampsFetched(false);
+        timestampAttemptsRef.current = 0;
     };
 
     return {

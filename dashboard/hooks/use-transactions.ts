@@ -151,6 +151,7 @@ export function useTransactions() {
     const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
     const [fetchingTimestamps, setFetchingTimestamps] = useState(false);
     const [timestampsFetched, setTimestampsFetched] = useState(false);
+    const timestampAttemptsRef = useRef(0);
 
     // Filtering state
     const [filters, setFilters] = useState<TransactionFilters>(initialFilters);
@@ -201,6 +202,7 @@ export function useTransactions() {
         setLoading(false);
         setCurrentPage(1);
         setTimestampsFetched(false);
+        timestampAttemptsRef.current = 0;
         setIsAllTransactionsFetched(false);
         setNetworkCursors({});
         if (!isDevelopment && activeAddresses.length === 0) return;
@@ -329,7 +331,12 @@ export function useTransactions() {
                 persistToCache(updatedTransactions, cacheKeyAtStart, isAllTransactionsFetched, networkCursors);
                 return updatedTransactions;
             });
-            setTimestampsFetched(true);
+            // Retry blocks whose lookup failed, but stop after 3 attempts so a dead RPC is not called forever
+            timestampAttemptsRef.current += 1;
+            if (withTimestamps.every(tx => tx.timestamp) || timestampAttemptsRef.current >= 3) {
+                timestampAttemptsRef.current = 0;
+                setTimestampsFetched(true);
+            }
         } catch (err) {
             console.error('Error fetching timestamps:', err);
         } finally {
@@ -434,6 +441,7 @@ export function useTransactions() {
             setIsAllTransactionsFetched(allScanned);
 
             setTimestampsFetched(false);
+            timestampAttemptsRef.current = 0;
             persistToCache(currentEvents, requestCacheKey, allScanned, newCursors);
         } catch (err) {
             console.error('Error fetching transactions:', err);
@@ -489,6 +497,7 @@ export function useTransactions() {
             setIsAllTransactionsFetched(allScanned);
 
             setTimestampsFetched(false);
+            timestampAttemptsRef.current = 0;
 
             setTransactions(prev => {
                 persistToCache(prev, requestCacheKey, allScanned, newCursors);
@@ -511,6 +520,7 @@ export function useTransactions() {
         setNetworkCursors({});
         setCurrentPage(1);
         setTimestampsFetched(false);
+        timestampAttemptsRef.current = 0;
     };
 
     return {
@@ -525,6 +535,7 @@ export function useTransactions() {
         fetchTransactions,
         fetchMore,
         clearCache,
+        fetchTimestamps,
         fetchTimestampsForExport,
         // Pagination
         currentPage,

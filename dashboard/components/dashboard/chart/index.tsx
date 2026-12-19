@@ -44,7 +44,12 @@ const chartConfig = {
 
 export default function DashboardChart() {
   const [activeTab, setActiveTab] = React.useState<TimePeriod>("week");
-  const { transactions, hasFetched } = useTransactions();
+  const { transactions, hasFetched, fetchTimestamps } = useTransactions();
+
+  // Payments are bucketed by date, so load their block timestamps
+  React.useEffect(() => {
+    fetchTimestamps();
+  }, [fetchTimestamps]);
 
   const handleTabChange = (value: string) => {
     if (value === "week" || value === "month" || value === "year") {
@@ -98,12 +103,18 @@ export default function DashboardChart() {
       }
     }
 
+    // Weekday and month labels repeat, so skip anything before the first bucket
+    const start = period === "year"
+      ? new Date(now.getFullYear(), now.getMonth() - 11, 1)
+      : new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysToInclude + 1);
+
     // Group transactions by date
     transactions.forEach(tx => {
-      const txDate = tx.timestamp ?? new Date();
-      const dateKey = dateFormat(txDate);
+      if (!tx.timestamp || tx.timestamp < start) return;
+      const dateKey = dateFormat(tx.timestamp);
 
-      const existing = dataPoints.get(dateKey) || { revenue: 0, count: 0, fees: 0 };
+      const existing = dataPoints.get(dateKey);
+      if (!existing) return;
       const revenue = parseFloat(tx.amountBC);
       const fees = revenue * FEE_PERCENTAGE;
 

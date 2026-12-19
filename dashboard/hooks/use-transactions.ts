@@ -525,6 +525,7 @@ export function useTransactions() {
         fetchTransactions,
         fetchMore,
         clearCache,
+        fetchTimestamps,
         fetchTimestampsForExport,
         // Pagination
         currentPage,

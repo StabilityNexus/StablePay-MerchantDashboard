@@ -44,7 +44,7 @@ const chartConfig = {
 
 export default function DashboardChart() {
   const [activeTab, setActiveTab] = React.useState<TimePeriod>("week");
-  const { transactions, hasFetched, fetchTimestamps } = useTransactions();
+  const { transactions, hasFetched, fetchTimestamps, fetchingTimestamps } = useTransactions();
 
   // Payments are bucketed by date, so load their block timestamps
   React.useEffect(() => {
@@ -293,6 +293,9 @@ export default function DashboardChart() {
           <TabsTrigger value="year">YEAR</TabsTrigger>
         </TabsList>
         <div className="flex items-center gap-6 max-md:order-1">
+          {fetchingTimestamps && (
+            <span role="status" className="text-sm text-muted-foreground">Loading payment dates...</span>
+          )}
           {Object.entries(chartConfig).map(([key, value]) => (
             <ChartLegend key={key} label={value.label} color={value.color} />
           ))}

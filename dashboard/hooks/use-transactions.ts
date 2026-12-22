@@ -86,9 +86,9 @@ interface CachedData {
 
 // Reads the cached scan for a key with rows restored to their runtime types, or null if there is none
 const readCachedScan = (key: string) => {
-    const cached = localStorage.getItem(key);
-    if (!cached) return null;
     try {
+        const cached = localStorage.getItem(key);
+        if (!cached) return null;
         const cacheData: CachedData = JSON.parse(cached);
         if (!Array.isArray(cacheData.transactions)) return null;
         const transactions: TransactionEvent[] = cacheData.transactions.map(event => ({

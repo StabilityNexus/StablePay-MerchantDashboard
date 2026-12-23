@@ -103,6 +103,7 @@ export default function TransactionsPage() {
     paginatedTransactions,
     loading,
     error,
+    networkError,
     hasFetched,
     fetchTransactions,
     clearCache,
@@ -385,6 +386,10 @@ export default function TransactionsPage() {
             )}
           </div>
 
+          {networkError && !error && (
+            <div role="alert" className="px-6 py-3 text-sm text-red-500 border-b border-border/40">{networkError}</div>
+          )}
+
           <div className="overflow-x-auto flex-1">
             <table className="w-full min-w-full h-full">
               <thead>
@@ -416,7 +421,7 @@ export default function TransactionsPage() {
                 ) : transactionStats.total === 0 ? (
                   <tr>
                     <td colSpan={9} className="px-6 py-8 text-center text-muted-foreground">
-                      {!hasFetched ? `Click 'See Transactions' to load ${protocolName} transactions` : `No ${protocolName} StableCoin purchase events found`}
+                      {!hasFetched ? `Click 'See Transactions' to load ${protocolName} transactions` : (isAllTransactionsFetched ? `No ${protocolName} StableCoin purchase events found` : `No ${protocolName} StableCoin purchase events found yet`)}
                     </td>
                   </tr>
                 ) : (
@@ -508,16 +513,18 @@ export default function TransactionsPage() {
             </table>
           </div>
 
-          {/* Pagination Controls */}
-          {hasFetched && totalCount > 0 && (
+          {/* Pagination Controls, also shown with no rows after an incomplete scan so it can resume */}
+          {hasFetched && (totalCount > 0 || (!isAllTransactionsFetched && !loading)) && (
             <div className="px-6 py-4 border-t border-border/40 flex flex-col sm:flex-row items-center justify-between gap-4">
               {/* Showing X-Y of Z */}
-              <div className="text-sm text-muted-foreground">
-                Showing <span className="font-medium text-foreground">{startItem}</span>–<span className="font-medium text-foreground">{endItem}</span> of{" "}
-                <span className="font-medium text-foreground">{!isAllTransactionsFetched && totalCount !== 0 ? `${totalCount}+` : totalCount}</span> transactions
-              </div>
+              {totalCount > 0 && (
+                <div className="text-sm text-muted-foreground">
+                  Showing <span className="font-medium text-foreground">{startItem}</span>–<span className="font-medium text-foreground">{endItem}</span> of{" "}
+                  <span className="font-medium text-foreground">{!isAllTransactionsFetched ? `${totalCount}+` : totalCount}</span> transactions
+                </div>
+              )}
 
-              {!isAllTransactionsFetched && totalCount !== 0 ? (
+              {!isAllTransactionsFetched ? (
                 <Button 
                   variant="outline" 
                   size="sm" 
@@ -531,9 +538,9 @@ export default function TransactionsPage() {
                     'Fetch More Transactions'
                   )}
                 </Button>
-              ) : isAllTransactionsFetched ? (
+              ) : (
                 <div className="mx-auto text-sm text-muted-foreground font-medium">No more transactions</div>
-              ) : null}
+              )}
 
               {/* Page navigation */}
               <div className="flex items-center gap-1">

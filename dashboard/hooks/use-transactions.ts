@@ -82,6 +82,7 @@ interface CachedData {
     isAllTransactionsFetched?: boolean;
     networkCursors?: Record<string, string>;
     networkError?: string | null;
+    refreshFailed?: boolean; // the rows are from an older scan because the last refresh failed
 }
 
 // Reads the cached scan for a key with rows restored to their runtime types, or null if there is none
@@ -173,6 +174,8 @@ export function useTransactions() {
     const requestIdRef = useRef(0);
     // Bumped when a scan commits or is cancelled, so an older timestamp fetch cannot mark newer rows as done
     const timestampGenRef = useRef(0);
+    // Set while the rows come from the cache after a failed refresh; only a successful Refresh verifies them again
+    const refreshFailedRef = useRef(false);
     const MAX_EVENTS = 1000;
 
     // Pagination state
@@ -199,7 +202,7 @@ export function useTransactions() {
     }, []);
 
     // Helper to persist current transactions to cache (including timestamps)
-    const persistToCache = useCallback((events: TransactionEvent[], targetCacheKey: string, fullyLoaded: boolean, cursors: Record<string, string>, netError: string | null) => {
+    const persistToCache = useCallback((events: TransactionEvent[], targetCacheKey: string, fullyLoaded: boolean, cursors: Record<string, string>, netError: string | null, refreshFailed = false) => {
         const serializableEvents: CachedData['transactions'] = events.map(event => ({
             ...event,
             blockNumber: event.blockNumber.toString(),
@@ -211,6 +214,7 @@ export function useTransactions() {
             isAllTransactionsFetched: fullyLoaded,
             networkCursors: cursors,
             networkError: netError,
+            refreshFailed,
         };
         try {
             localStorage.setItem(targetCacheKey, JSON.stringify(cacheData));
@@ -250,6 +254,7 @@ export function useTransactions() {
         latestCacheKeyRef.current = cacheKey;
         abortControllerRef.current?.abort();
         requestIdRef.current++;
+        refreshFailedRef.current = false;
         // Reset state for new wallet context
         setTransactions([]);
         setHasFetched(false);
@@ -272,6 +277,7 @@ export function useTransactions() {
             if (cachedScan.isAllTransactionsFetched !== undefined) setIsAllTransactionsFetched(cachedScan.isAllTransactionsFetched);
             if (cachedScan.networkCursors) setNetworkCursors(cachedScan.networkCursors);
             setNetworkError(cachedScan.networkError ?? null);
+            refreshFailedRef.current = cachedScan.refreshFailed ?? false;
 
             // If cached data already has timestamps, mark as fetched
             const hasAllTimestamps = restoredTransactions.length > 0 && restoredTransactions.every(tx => tx.timestamp);
@@ -479,7 +485,7 @@ export function useTransactions() {
             if (!isCurrentRequest()) return;
 
             const fetchError = getNetworkError(requestProtocol, cursors);
-            // A failed refresh that found nothing shows the last committed scan from the cache instead, and leaves the cache as it was
+            // A failed refresh that found nothing shows the last committed scan from the cache instead, and saves only the warning with it
             const lastScan = fetchError && currentEvents.length === 0 ? readCachedScan(requestCacheKey) : null;
             if (lastScan && lastScan.transactions.length > 0) {
                 setTransactions(lastScan.transactions);
@@ -489,10 +495,13 @@ export function useTransactions() {
                 setNetworkError(fetchError);
                 timestampGenRef.current++;
                 setTimestampsFetched(lastScan.transactions.every(tx => tx.timestamp));
+                refreshFailedRef.current = true;
+                persistToCache(lastScan.transactions, requestCacheKey, lastScan.isAllTransactionsFetched ?? false, lastScan.networkCursors ?? {}, fetchError, true);
                 return;
             }
 
             // Otherwise the refresh result replaces the old rows, even when no chunk arrived
+            refreshFailedRef.current = false;
             setTransactions(currentEvents);
             setHasFetched(true);
             const newCursors: Record<string, string> = {};
@@ -561,7 +570,9 @@ export function useTransactions() {
             }
             setNetworkCursors(newCursors);
             const fetchError = getNetworkError(requestProtocol, cursors);
-            setNetworkError(fetchError);
+            // Finishing the restored scan does not verify the failed refresh, so its warning stays
+            const shownError = fetchError ?? (refreshFailedRef.current ? networkError : null);
+            setNetworkError(shownError);
             const allScanned = Object.values(cursors).every(c => c.cursor === '0');
             setIsAllTransactionsFetched(allScanned);
 
@@ -569,7 +580,7 @@ export function useTransactions() {
             setTimestampsFetched(false);
 
             setTransactions(prev => {
-                if (requestIdRef.current === requestId) persistToCache(prev, requestCacheKey, allScanned, newCursors, fetchError);
+                if (requestIdRef.current === requestId) persistToCache(prev, requestCacheKey, allScanned, newCursors, shownError, refreshFailedRef.current);
                 return prev;
             });
 
@@ -584,6 +595,7 @@ export function useTransactions() {
     const clearCache = () => {
         abortControllerRef.current?.abort();
         requestIdRef.current++;
+        refreshFailedRef.current = false;
         setLoading(false);
         setLoadingMore(false);
         localStorage.removeItem(cacheKey);

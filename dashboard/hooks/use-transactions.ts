@@ -504,7 +504,11 @@ export function useTransactions() {
     };
 
     const clearCache = () => {
-        localStorage.removeItem(cacheKey);
+        try {
+            localStorage.removeItem(cacheKey);
+        } catch (err) {
+            console.warn('Failed to clear cached transactions:', err);
+        }
         setTransactions([]);
         setHasFetched(false);
         setIsAllTransactionsFetched(false);

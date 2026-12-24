@@ -509,7 +509,7 @@ export function useTransactions() {
         } catch (err) {
             // Keep the list so the user can retry; the saved copy is still there.
             console.warn('Failed to clear cached transactions:', err);
-            setError('Could not clear the saved transactions');
+            alert('Could not clear the saved transactions');
             return;
         }
         setTransactions([]);

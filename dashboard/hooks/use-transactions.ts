@@ -504,7 +504,14 @@ export function useTransactions() {
     };
 
     const clearCache = () => {
-        localStorage.removeItem(cacheKey);
+        try {
+            localStorage.removeItem(cacheKey);
+        } catch (err) {
+            // Keep the list so the user can retry; the saved copy is still there.
+            console.warn('Failed to clear cached transactions:', err);
+            alert('Could not clear the saved transactions');
+            return;
+        }
         setTransactions([]);
         setHasFetched(false);
         setIsAllTransactionsFetched(false);

@@ -25,14 +25,14 @@ export function useThemePermissions() {
   useEffect(() => {
     setMounted(true)
     // Load permissions from localStorage
-    const savedPermissions = localStorage.getItem("theme-permissions")
-    if (savedPermissions) {
-      try {
+    try {
+      const savedPermissions = localStorage.getItem("theme-permissions")
+      if (savedPermissions) {
         const parsed = JSON.parse(savedPermissions)
         setPermissions({ ...DEFAULT_PERMISSIONS, ...parsed })
-      } catch (error) {
-        console.error("Failed to parse theme permissions:", error)
       }
+    } catch (error) {
+      console.error("Failed to load theme permissions:", error)
     }
   }, [])
 
@@ -40,14 +40,22 @@ export function useThemePermissions() {
     const updated = { ...permissions, ...newPermissions }
     setPermissions(updated)
     if (mounted) {
-      localStorage.setItem("theme-permissions", JSON.stringify(updated))
+      try {
+        localStorage.setItem("theme-permissions", JSON.stringify(updated))
+      } catch (error) {
+        console.error("Failed to save theme permissions:", error)
+      }
     }
   }
 
   const resetPermissions = () => {
     setPermissions(DEFAULT_PERMISSIONS)
     if (mounted) {
-      localStorage.removeItem("theme-permissions")
+      try {
+        localStorage.removeItem("theme-permissions")
+      } catch (error) {
+        console.error("Failed to reset theme permissions:", error)
+      }
     }
   }
 

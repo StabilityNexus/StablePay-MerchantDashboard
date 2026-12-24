@@ -205,7 +205,12 @@ export function useTransactions() {
         setNetworkCursors({});
         if (!isDevelopment && activeAddresses.length === 0) return;
 
-        const cached = localStorage.getItem(cacheKey);
+        let cached: string | null = null;
+        try {
+            cached = localStorage.getItem(cacheKey);
+        } catch (err) {
+            console.warn('Failed to read cached transactions:', err);
+        }
         if (cached) {
             try {
                 const { transactions: cachedTransactions, timestamp, isAllTransactionsFetched: cachedFullyLoaded, networkCursors: cachedCursors }: CachedData = JSON.parse(cached);
@@ -504,7 +509,11 @@ export function useTransactions() {
     };
 
     const clearCache = () => {
-        localStorage.removeItem(cacheKey);
+        try {
+            localStorage.removeItem(cacheKey);
+        } catch (err) {
+            console.warn('Failed to clear cached transactions:', err);
+        }
         setTransactions([]);
         setHasFetched(false);
         setIsAllTransactionsFetched(false);

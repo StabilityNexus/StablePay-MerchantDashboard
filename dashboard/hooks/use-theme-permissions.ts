@@ -25,14 +25,14 @@ export function useThemePermissions() {
   useEffect(() => {
     setMounted(true)
     // Load permissions from localStorage
-    const savedPermissions = localStorage.getItem("theme-permissions")
-    if (savedPermissions) {
-      try {
+    try {
+      const savedPermissions = localStorage.getItem("theme-permissions")
+      if (savedPermissions) {
         const parsed = JSON.parse(savedPermissions)
         setPermissions({ ...DEFAULT_PERMISSIONS, ...parsed })
-      } catch (error) {
-        console.error("Failed to parse theme permissions:", error)
       }
+    } catch (error) {
+      console.error("Failed to load theme permissions:", error)
     }
   }, [])
 
